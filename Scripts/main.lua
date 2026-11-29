@@ -284,6 +284,12 @@ local function loadWorld(slot)
     log(string.format("world %s: day %d, %d entries", slot, dayNumber(), #record.journal))
 end
 
+local function startLife()
+    state.lastSpot, state.place, state.trip, state.low, state.irradiated = nil, nil, nil, nil, nil
+    state.placeAt, state.baseAt, state.loadedAt = -100, -100, os.clock()
+    log(string.format("respawned in %s: keeping %d entries", state.slot, #state.record.journal))
+end
+
 local function settling() return os.clock() - state.loadedAt < WARMUP_SECONDS end
 
 local function advanceDays(calendar)
@@ -403,7 +409,7 @@ local function watchPlace(pawn, calendar)
         if place.name and not record.places[place.key] then
             record.places[place.key] = place.name
             note(T("Reached %s.", place.name), "normal", false)
-            notify(T("New place: %s", place.name))
+            if not settling() then notify(T("New place: %s", place.name)) end
         end
     end
     if state.pendingStart then
@@ -552,9 +558,10 @@ local function tick()
     local world = pawn:GetAddress() .. ":" .. slot
     if state.world ~= world then
         Journal.destroy()
+        local respawned = state.record ~= nil and state.slot == slot
         state.world = world
         hookAll()
-        loadWorld(slot)
+        if respawned then startLife() else loadWorld(slot) end
     end
     mark("world")
     local calendar = World.calendar()
