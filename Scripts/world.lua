@@ -3,7 +3,7 @@ local World = {}
 local UI = Hub.ui
 local valid, try = UI.valid, UI.try
 
-local DAYS_PER_MONTH, MONTHS = 30, 12
+local DAYS_PER_MONTH = 30
 local GENERATED, HUB_LEVEL, TERRAIN = "/WorldGeneration/", "L_SafeHub", "L_MainTerrain"
 local NO_COLOR = { R = 0, G = 0, B = 0, A = 0 }
 local TRACE_DEPTH = 600
@@ -39,8 +39,6 @@ function World.calendar()
     if type(day) ~= "number" or type(month) ~= "number" or type(time) ~= "number" then return nil end
     return { dayOfYear = (month - 1) * DAYS_PER_MONTH + day, time = time }
 end
-
-World.YEAR = DAYS_PER_MONTH * MONTHS
 
 function World.clock(time)
     local hours = math.floor(time / 100) % 24

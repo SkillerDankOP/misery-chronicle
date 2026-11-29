@@ -15,10 +15,6 @@ local settings = Hub.settings({
 })
 
 local INVENTORY = "/Game/SurvivalGameKitV2/Components/BP_PlayerInventory.BP_PlayerInventory_C"
-local HOOKS = {
-    death = "/Game/SurvivalGameKitV2/Blueprints/Characters/BP_SGKMasterCharacter.BP_SGKMasterCharacter_C:OnDied",
-    save = "/Game/SurvivalGameKitV2/Blueprints/Saving/BP_SaveSystem.BP_SaveSystem_C:SaveGame",
-}
 local ITEM_ID = "ID_2_84C2CB8945979246059C568DCD463423"
 local NOTE = { message = "Message_2_7839810D4B82BA098B267494175BD032", color = "TextColor_6_3EB6E95D4D2888E776728988C692E288" }
 local NOTE_COLOR = { R = 0.85, G = 0.9, B = 0.7, A = 1 }
@@ -112,12 +108,10 @@ local function arg(param)
     if ok then return value end
 end
 
-local function onStat(context, nameParam, amountParam)
+local function onStat(event)
     local record = state.record
-    if not record or not isLocal(context) then return end
-    local name = try(function() return arg(nameParam):ToString() end)
-    local amount = tonumber(arg(amountParam)) or 1
-    if not name then return end
+    if not record then return end
+    local name, amount = event.name, event.amount
     Record.bump(record.statCounts, name, amount)
     local kind = name:match("^(.-)_KILLED$")
     if not kind then return end
@@ -197,12 +191,10 @@ local function deathText(vitals)
     return T("Died.")
 end
 
-local function onDeath(context)
+local function onDeath()
     local record = state.record
-    local character = try(function() return context:get() end)
     local player = World.player()
-    local pawn = player and try(function() return player.SGKCharacter end)
-    if not record or not valid(character) or not valid(pawn) or character:GetAddress() ~= pawn:GetAddress() then return end
+    if not record or not player then return end
     record.stats.deaths = record.stats.deaths + 1
     local text = deathText(World.vitals(player))
     note(text, "death", false)
@@ -212,11 +204,10 @@ local function onDeath(context)
     end
 end
 
-local function onSave(_, slotParam)
+local function onSave(event)
     local record = state.record
     if not record then return end
-    local slot = try(function() return arg(slotParam):ToString() end)
-    if not slot or slot == "" then return end
+    local slot = event.slot
     local calendar = World.calendar()
     record.savedAt = calendar and { dayOfYear = calendar.dayOfYear, time = calendar.time } or nil
     record.savedStamp = os.time()
@@ -238,7 +229,6 @@ local function hook(key, path, fn)
 end
 
 local function hookAll()
-    hook("stat", INVENTORY .. ":AddStat", onStat)
     hook("consume", INVENTORY .. ":ConsumeItem", onConsume)
     hook("craft", INVENTORY .. ":GetCraftAchievement", onCraft)
     hook("recipe", INVENTORY .. ":LearnNewRecipe", onRecipe)
@@ -247,8 +237,6 @@ local function hookAll()
     hook("window", INVENTORY .. ":ServerOpenContainerWindow", onOpen)
     hook("panel", INVENTORY .. ":ClientOpenExtInv", onOpen)
     hook("damage", INVENTORY .. ":TakeDamage", onDamage)
-    hook("death", HOOKS.death, onDeath)
-    hook("save", HOOKS.save, onSave)
 end
 
 local function stamp(calendar) return calendar.dayOfYear * 2400 + calendar.time end
@@ -277,8 +265,7 @@ local function loadWorld(slot)
     local calendar = World.calendar()
     local record = Record.repair(chooseRecord(slot, calendar), calendar and calendar.dayOfYear or 1)
     state.record, state.slot, state.opened = record, slot, {}
-    state.lastDay = calendar and calendar.dayOfYear
-    state.lastEmissions, state.lastSpot, state.place, state.trip, state.low, state.irradiated = nil, nil, nil, nil, nil, nil
+    state.lastSpot, state.place, state.trip, state.low, state.irradiated = nil, nil, nil, nil, nil
     state.placeAt, state.baseAt, state.base, state.loadedAt, state.preparedFor = -100, -100, nil, os.clock(), nil
     if #record.journal == 0 then state.pendingStart = true end
     log(string.format("world %s: day %d, %d entries", slot, dayNumber(), #record.journal))
@@ -292,17 +279,10 @@ end
 
 local function settling() return os.clock() - state.loadedAt < WARMUP_SECONDS end
 
-local function advanceDays(calendar)
+local function advanceDays(event)
     local record = state.record
-    if not state.lastDay or settling() then state.lastDay = calendar.dayOfYear return end
-    local delta = calendar.dayOfYear - state.lastDay
-    if delta < 0 then delta = delta + World.YEAR end
-    if delta <= 0 or delta > 30 then
-        state.lastDay = calendar.dayOfYear
-        return
-    end
-    state.lastDay = calendar.dayOfYear
-    for _ = 1, delta do
+    if not record then return end
+    for _ = 1, event.passed do
         record.stats.days = record.stats.days + 1
         if DAY_MILESTONES[record.stats.days] then note(T("Survived %d days.", record.stats.days), "good", true) end
     end
@@ -358,15 +338,17 @@ local function watchVitals(player)
     end
 end
 
-local function watchEmissions()
+local function onEmission(event)
     local record = state.record
+    if not record then return end
+    record.stats.emissions = event.count
+    note(T("Lived through emission %d.", event.count), "good", true)
+end
+
+local function syncEmissions()
+    if settling() then return end
     local count = World.emissions()
-    if type(count) ~= "number" then return end
-    if state.lastEmissions and count == state.lastEmissions + 1 and not settling() then
-        note(T("Lived through emission %d.", count), "good", true)
-    end
-    state.lastEmissions = count
-    if not settling() then record.stats.emissions = count end
+    if type(count) == "number" then state.record.stats.emissions = count end
 end
 
 local function baseCenter()
@@ -545,30 +527,20 @@ local function tick()
     local hud = player and try(function() return player.PlayerHUD end)
     local system = World.instance("BP_SaveSystem_C")
     local ready = valid(pawn) and valid(hud) and system and try(function() return system.FirstLoadDone end) == true
-    if not ready then
-        if state.world then
-            state.world, state.record = nil, nil
+    if not ready or not state.record then
+        if state.live then
+            state.live = nil
             Journal.destroy()
             World.reset()
         end
         return
     end
-    local slot = try(function() return system.SlotName:ToString() end)
-    slot = (slot and slot ~= "") and slot or "default"
-    local world = pawn:GetAddress() .. ":" .. slot
-    if state.world ~= world then
-        Journal.destroy()
-        local respawned = state.record ~= nil and state.slot == slot
-        state.world = world
-        hookAll()
-        if respawned then startLife() else loadWorld(slot) end
-    end
+    state.live = true
     mark("world")
     local calendar = World.calendar()
-    if calendar then advanceDays(calendar) end
     walk(pawn)
     watchVitals(player)
-    watchEmissions()
+    syncEmissions()
     mark("watch")
     if calendar then watchPlace(pawn, calendar) end
     mark("place")
@@ -585,6 +557,23 @@ local function tick()
     end
     claimScreen()
 end
+
+Hub.events.on("load", function(event)
+    Journal.destroy()
+    World.reset()
+    hookAll()
+    loadWorld(event.slot)
+end)
+Hub.events.on("respawn", function(event)
+    Journal.destroy()
+    hookAll()
+    if state.record and state.slot == event.slot then startLife() else loadWorld(event.slot) end
+end)
+Hub.events.on("death", onDeath)
+Hub.events.on("save", onSave)
+Hub.events.on("stat", onStat)
+Hub.events.on("day", advanceDays)
+Hub.events.on("emission", onEmission)
 
 local reported = false
 LoopInGameThreadWithDelay(POLL_MS, function()
