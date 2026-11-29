@@ -1,6 +1,8 @@
 # Chronicle
 Every run tells a story. Chronicle writes it down: the days you lasted, the places you reached, what you hunted, the close calls and how it ended.
 
+*These mods are new and still in active development, so bugs can slip through. If something breaks, a comment saying what happened (with your UE4SS.log, see the [troubleshooting guide](https://github.com/SkillerDankOP/misery-mod-hub/blob/main/docs/troubleshooting.md)) helps most. Replies can take a little while, thanks for your patience.*
+
 ## Features
 - **Journal**: press J to open it. Entries carry the in-game day and time, newest first: "Reached Vehicle cemetery, bridge.", "First kill: Bandit.", "Close call: health fell to 9%.", "Back at base after 6 h. Walked 2.4 km, kills: 3, new places: 2."
 - **Stats**: days survived, distance walked, emissions lived through, close calls, deaths, damage taken and the worst hit, highest radiation, kills by kind, meals, drinks and medicine, favourite food, items crafted, recipes learned, trades, places reached, containers searched and trips from base.
