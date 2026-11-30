@@ -8,7 +8,6 @@ local LEFT, RIGHT = 0, 2
 local WIDTH_SHARE, HEIGHT_SHARE, INSET_SHARE, SPLIT_SHARE, GAP_SHARE = 1.25, 0.84, 0.035, 0.4, 0.03
 local TITLE_SHARE, HEADER_SHARE, TEXT_SHARE, SMALL_SHARE = 2.2, 1.25, 1.0, 0.8
 local BACKDROP = { R = 0, G = 0, B = 0, A = 0.8 }
-local PAPER = { R = 0.012, G = 0.011, B = 0.009, A = 0.96 }
 local TOP_LAYER, SEARCH_DEPTH = 100, 6
 local TONES = {
     title = { R = 0.9, G = 0.86, B = 0.74, A = 1 },
@@ -51,20 +50,16 @@ end
 local function templates(hud)
     local hudRoot = UI.treeRoot(hud)
     if not hudRoot then return nil end
-    local list = field(hud, "BP_CharacterInvList")
-    local listRoot = list and UI.treeRoot(list)
     local dialog = field(hud, "BP_AreYouSureMenu")
     local dialogRoot = dialog and UI.treeRoot(dialog)
     local found = {
         canvas = hudRoot,
-        plate = field(list, "Border_126") or (listRoot and shallowFind(listRoot, "Border_126")),
         text = field(dialog, "WarningDescriptionText") or (dialogRoot and shallowFind(dialogRoot, "WarningDescriptionText")),
     }
-    if not valid(found.plate) or not valid(found.text) then
+    if not valid(found.text) then
         local itemName = field(hud, "BP_ItemName") or UI.find(hudRoot, "BP_ItemName")
         local itemRoot = valid(itemName) and UI.treeRoot(itemName)
-        if not valid(found.plate) then found.plate = itemRoot and UI.find(itemRoot, "Backround") end
-        if not valid(found.text) then found.text = itemRoot and firstText(itemRoot) end
+        found.text = itemRoot and firstText(itemRoot)
     end
     return found
 end
@@ -153,23 +148,8 @@ local STAGES = {
         if not valid(frame) then return false end
         pcall(function() frame:SetVisibility(SELF_ONLY) end)
         built.frame, built.frameSlot = frame, add(built.root, frame)
-        local fill = UI.make(built.hud, "Image")
-        if valid(fill) then
-            pcall(function()
-                fill:SetVisibility(PASS_THROUGH)
-                fill:SetColorAndOpacity(PAPER)
-            end)
-            stretch(frame, fill)
-        end
-        return true
-    end,
-    function(built)
-        local plate = UI.make(built.hud, "Border")
-        if valid(plate) then
-            if valid(built.t.plate) then UI.copyStyle(plate, built.t.plate) end
-            pcall(function() plate:SetVisibility(PASS_THROUGH) end)
-            stretch(built.frame, plate)
-        end
+        local surface = UI.surface(built.hud)
+        if valid(surface) then stretch(frame, surface) end
         return true
     end,
     function(built)

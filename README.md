@@ -1,5 +1,5 @@
 ![](media/banner-df03a1e624.png)
-![](media/badges-en-a90649ece1.png)
+![](media/badges-en-f1905d1322.png)
 
 Every run tells a story. Chronicle writes it down: the days you lasted, the places you reached, what you hunted, the close calls and how it ended.
 
