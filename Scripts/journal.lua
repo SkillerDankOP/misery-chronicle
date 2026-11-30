@@ -61,7 +61,7 @@ local function templates(hud)
         text = field(dialog, "WarningDescriptionText") or (dialogRoot and shallowFind(dialogRoot, "WarningDescriptionText")),
     }
     if not valid(found.plate) or not valid(found.text) then
-        local itemName = UI.find(hudRoot, "BP_ItemName")
+        local itemName = field(hud, "BP_ItemName") or UI.find(hudRoot, "BP_ItemName")
         local itemRoot = valid(itemName) and UI.treeRoot(itemName)
         if not valid(found.plate) then found.plate = itemRoot and UI.find(itemRoot, "Backround") end
         if not valid(found.text) then found.text = itemRoot and firstText(itemRoot) end
