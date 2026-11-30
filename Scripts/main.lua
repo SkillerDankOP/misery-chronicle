@@ -19,7 +19,7 @@ local ITEM_ID = "ID_2_84C2CB8945979246059C568DCD463423"
 local NOTE = { message = "Message_2_7839810D4B82BA098B267494175BD032", color = "TextColor_6_3EB6E95D4D2888E776728988C692E288" }
 local NOTE_COLOR = { R = 0.85, G = 0.9, B = 0.7, A = 1 }
 local POLL_MS, PLACE_SECONDS, BASE_SECONDS, NAMES_PER_TICK = 1000, 3, 60, 60
-local SHOWN_ENTRIES, PREPARE_SECONDS, PREPARE_DELAY = 80, 30, 15
+local SHOWN_ENTRIES, PREPARE_SECONDS, PREPARE_DELAY, CLIENT_SAVE_SECONDS = 80, 30, 15, 120
 local MAX_SPEED, CLOSE_CALL, RECOVERED, RADIATION_WARN = 2500, 0.15, 0.4, 0.5
 local HOME_RADIUS, BASE_SPREAD, TRIP_HOURS, LOAD_TOLERANCE, WARMUP_SECONDS = 4000, 4000, 1, 60, 10
 local KILL_MILESTONES = { [10] = true, [25] = true, [50] = true, [100] = true, [250] = true, [500] = true, [1000] = true }
@@ -525,8 +525,7 @@ local function tick()
     local player = World.player()
     local pawn = player and try(function() return player.SGKCharacter end)
     local hud = player and try(function() return player.PlayerHUD end)
-    local system = World.instance("BP_SaveSystem_C")
-    local ready = valid(pawn) and valid(hud) and system and try(function() return system.FirstLoadDone end) == true
+    local ready = valid(pawn) and valid(hud) and Hub.slot() ~= nil
     if not ready or not state.record then
         if state.live then
             state.live = nil
@@ -536,6 +535,10 @@ local function tick()
         return
     end
     state.live = true
+    if state.client and os.clock() - (state.clientSavedAt or 0) > CLIENT_SAVE_SECONDS then
+        state.clientSavedAt = os.clock()
+        onSave({ slot = state.slot })
+    end
     mark("world")
     local calendar = World.calendar()
     walk(pawn)
@@ -563,6 +566,7 @@ Hub.events.on("load", function(event)
     World.reset()
     hookAll()
     loadWorld(event.slot)
+    state.client, state.clientSavedAt = event.client == true, os.clock()
 end)
 Hub.events.on("respawn", function(event)
     Journal.destroy()

@@ -28,7 +28,7 @@ World.instance = instance
 
 function World.reset() cache = {} end
 
-function World.player() return instance("BP_PlayerInventory_C") end
+World.player = Hub.player
 
 function World.calendar()
     local weather = instance("BP_MultiplayerDynamicWeatherManager_C")
