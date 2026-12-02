@@ -1,5 +1,5 @@
 ![](media/banner-df03a1e624.png)
-![](media/badges-en-f1905d1322.png)
+![](media/badges-en-248083c778.png)
 
 Every run tells a story. Chronicle writes it down: the days you lasted, the places you reached, what you hunted, the close calls and how it ended.
 
@@ -21,7 +21,7 @@ Every run tells a story. Chronicle writes it down: the days you lasted, the plac
 ## Notes
 - Chronicle only reads the game's state. It never moves items or changes your save.
 - A run started before you installed Chronicle begins on the day you first load it.
-- Journals live in %LOCALAPPDATA%\MISERY\Saved\MiseryMods.MiseryChronicle.*
+- Journals live in files named MiseryMods.MiseryChronicle.* in %LOCALAPPDATA%\MISERY\Saved
 - For modders: other Hub mods can add journal lines; see the [modding guide](https://github.com/SkillerDankOP/misery-mod-hub/blob/main/docs/modding.md).
 - Tested in single-player. Co-op is untested.
 
