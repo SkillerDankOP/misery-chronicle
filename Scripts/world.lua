@@ -90,7 +90,8 @@ function World.placeUnder(pawn)
         kismet:LineTraceSingle(pawn, here, { X = here.X, Y = here.Y, Z = here.Z - TRACE_DEPTH }, 0, false, { pawn }, 0, hit, true, NO_COLOR, NO_COLOR, 0)
     end)
     if not ok or not hit.bBlockingHit then return nil end
-    local owner = try(function() return hit.Component:Get():GetOwner() end)
+    local struck = try(function() return hit.Component:Get() end)
+    local owner = valid(struck) and try(function() return struck:GetOwner() end)
     local name = valid(owner) and try(function() return owner:GetFullName() end) or ""
     if not name:find(GENERATED, 1, true) then return nil end
     local level = name:match("/%d+_%d+_%d+%.(L_[%w_]+):")

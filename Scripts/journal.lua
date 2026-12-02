@@ -107,13 +107,15 @@ end
 local function text(built, value, tone, share, wrap)
     local block = UI.make(built.hud, "TextBlock")
     if not valid(block) then return nil end
-    pcall(function()
-        local font = block.Font
-        font.FontObject = built.fontObject
-        font.TypefaceFontName = built.typeface
-        font.Size = math.max(1, math.floor(built.fontSize * (share or TEXT_SHARE) + 0.5))
-        block:SetFont(font)
-    end)
+    local font = UI.structValue(block, "Font", "font")
+    if font then
+        pcall(function()
+            font.FontObject = built.fontObject
+            font.TypefaceFontName = built.typeface
+            font.Size = math.max(1, math.floor(built.fontSize * (share or TEXT_SHARE) + 0.5))
+            block:SetFont(font)
+        end)
+    end
     pcall(function()
         block:SetVisibility(PASS_THROUGH)
         block:SetJustification(LEFT)

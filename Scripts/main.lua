@@ -30,8 +30,8 @@ local CREATURES = { DEER = "Deer", BANDIT = "Bandit", DWARF = "Dwarf", PLAGUEDOC
 local state = { record = nil, hooked = {}, opened = {}, names = nil }
 
 local function sanitize(slot) return (slot or "default"):gsub("[^%w_%-]", "_") end
-local function runPath(slot) return Hub.dataPath("run-" .. sanitize(slot) .. ".txt") end
-local ARCHIVE = Hub.dataPath("archive.txt")
+local function runName(slot) return "run-" .. sanitize(slot) .. ".txt" end
+local ARCHIVE = "archive.txt"
 
 local function notify(text)
     if not settings.notes then return end
@@ -211,7 +211,7 @@ local function onSave(event)
     local calendar = World.calendar()
     record.savedAt = calendar and { dayOfYear = calendar.dayOfYear, time = calendar.time } or nil
     record.savedStamp = os.time()
-    local ok = Record.write(runPath(slot), record)
+    local ok = Record.write(runName(slot), record)
     log(string.format("saved with %s (%s)", slot, ok and "ok" or "failed"))
 end
 
@@ -224,8 +224,7 @@ local function hook(key, path, fn)
             log(key .. " hook failed: " .. tostring(failure))
         end
     end)
-    state.hooked[key] = true
-    if not ok then log(key .. " hook unavailable: " .. tostring(problem)) end
+    if ok then state.hooked[key] = true else log(key .. " hook unavailable: " .. tostring(problem)) end
 end
 
 local function hookAll()
@@ -248,7 +247,7 @@ local function chooseRecord(slot, calendar)
     for _, name in ipairs(names) do
         if not seen[name] then
             seen[name] = true
-            local record = Record.read(runPath(name))
+            local record = Record.read(runName(name))
             if record then
                 if not newest or (record.savedStamp or 0) > (newest.savedStamp or 0) then newest = record end
                 if calendar and record.savedAt then

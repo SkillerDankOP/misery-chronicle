@@ -34,22 +34,12 @@ function Record.decode(text)
     if ok and type(value) == "table" then return value end
 end
 
-function Record.read(path)
-    local file = io.open(path, "r")
-    if not file then return nil end
-    local text = file:read("a")
-    file:close()
-    return Record.decode(text)
+function Record.read(name)
+    return Record.decode(Hub.readData(name))
 end
 
-function Record.write(path, value)
-    local temporary = path .. ".tmp"
-    local file = io.open(temporary, "w")
-    if not file then return false end
-    file:write(Record.encode(value))
-    file:close()
-    os.remove(path)
-    return os.rename(temporary, path) ~= nil
+function Record.write(name, value)
+    return Hub.writeData(name, Record.encode(value))
 end
 
 local COUNTERS = {
@@ -112,11 +102,19 @@ function Record.top(map)
     return best, bestValue
 end
 
-function Record.archive(path, summary)
-    local list = Record.read(path) or {}
+function Record.archive(name, summary)
+    local text = Hub.readData(name)
+    local list = {}
+    if text ~= nil and text ~= "" then
+        list = Record.decode(text)
+        if not list then
+            print("[MiseryChronicle] " .. name .. " is unreadable; archive entry not written\n")
+            return false
+        end
+    end
     list[#list + 1] = summary
     while #list > ARCHIVE_LIMIT do table.remove(list, 1) end
-    return Record.write(path, list)
+    return Record.write(name, list)
 end
 
 return Record
